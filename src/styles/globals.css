@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Neutral light warm slate — cream and warm gray based */
+  --bg-app:     #fcfbf5;   /* Very light cream-white */
+  --bg-panel:   #f2f1e9;   /* Light warm gray-taupe */
+  --bg-card:    #edece2;   /* Sligthly warmer, deeper taupe */
+  --bg-row:     #f5f4ed;   /* Intermediate warm gray for lists */
+  --bg-input:   #faf9f2;   /* Clean light warm gray for inputs */
+
+  --border:     #e3e1d5;   /* Soft warm gray border */
+  --border-hi:   #d8d6c9;   /* Highlighting border */
+
+  /* Warm accent — gold/bronze, non-bluish */
+  --accent:     #d9a04a;   /* soft muted gold */
+  --accent-dim: #d9a04a44; /* Semi-transparent gold accent */
+  --accent-lo:  #b47c2c;   /* muted bronze for depth */
+
+  /* Semantic colors — warm-shifted and desaturated */
+  --ok:    #7dd3a2;   /* muted warm mint-green */
+  --warn:  #fcd34d;   /* light amber-gold */
+  --err:   #fca5a5;   /* light red-coral */
+  --info:  #e1dbc4;   /* muted tan-info */
+
+  /* Tape head colours — muted, distinct, non-bluish */
+  --t0: #d9a04a;   /* Primary accent gold */
+  --t1: #fbbf24;   /* Clear amber */
+  --t2: #a7f3d0;   /* Light warm sage */
+  --t3: #fda4af;   /* Warm coral-rose */
+
+  /* Text colors — dark and high contrast, warm-toned */
+  --text-hi:  #2d3748;   /* Dark warm gray */
+  --text-md:  #5e6e81;   /* Medium warm gray */
+  --text-lo:  #94a3b8;   /* Light warm gray */
+  --text-dim: #d1d5db;   /* Very light warm gray */
+
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui:   'Inter', system-ui, sans-serif;
+
+  --radius: 6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 13px; }
+body {
+  background: var(--bg-app);
+  color: var(--text-hi);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;          /* app itself is fixed height */
+  height: 100vh;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+@keyframes fade-in  { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+@keyframes row-hi   { from { background: rgba(217,160,74,.18); } to { background: transparent; } } /* Row highlight updated to new gold accent */
+@keyframes blink-dot{ 0%,100%{ opacity:1; } 50%{ opacity:.3; } }
