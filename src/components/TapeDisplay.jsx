@@ -44,15 +44,7 @@ export default function TapeDisplay({ tape, tapeIndex, machineHalted }) {
         <span className="td-info">
           reads <span style={{ color: accent, fontWeight: 600 }}>{readSymbol(tape)}</span>
         </span>
-        {tape.history.length > 0 && (
-          <span className="td-trail">
-            {tape.history.slice(-6).map((h, i) => (
-              <span key={i} style={{ opacity: .35 + i * .1 }}>
-                {h.read}→{h.wrote}{h.dir}
-              </span>
-            ))}
-          </span>
-        )}
+        {/* ✅ REMOVED: The ghost transition history log from the right side */}
       </div>
 
       <div className="td-track-wrap">
@@ -99,10 +91,6 @@ export default function TapeDisplay({ tape, tapeIndex, machineHalted }) {
         }
         .td-name { font-weight: 600; font-size: 11px; }
         .td-info { color: var(--text-lo); font-family: var(--font-mono); font-size: 10px; }
-        .td-trail {
-          margin-left: auto; display: flex; gap: 4px;
-          font-family: var(--font-mono); font-size: 9px; color: var(--text-lo);
-        }
 
         .td-track-wrap { position: relative; padding-top: 16px; overflow: hidden; }
         .td-arrow {

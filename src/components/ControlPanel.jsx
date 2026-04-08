@@ -32,20 +32,20 @@ export default function ControlPanel({
 
       {/* Buttons */}
       <div className="cp-row cp-btns">
-        <button className="cpb cpb-reset" onClick={() => onInit()} title="Reset to initial state">
+        <button className="cpb cpb-reset" onClick={() => onInit()} title="Reset all machines to initial state">
           ↺ Reset
         </button>
-        <button className="cpb" onClick={onStepBack} disabled={!canBack || isRunning} title="Undo last step">
+        <button className="cpb" onClick={onStepBack} disabled={!canBack || isRunning} title="Undo last step (MTM only)">
           ◂ Back
         </button>
-        <button className="cpb cpb-step" onClick={onStep} disabled={halted || isRunning} title="One step forward">
+        <button className="cpb cpb-step" onClick={onStep} disabled={halted || isRunning} title="Step all machines forward">
           Step ▸
         </button>
         <button className={`cpb ${isRunning ? 'cpb-pause' : 'cpb-run'}`}
-          onClick={onToggleRun} disabled={halted}>
+          onClick={onToggleRun} disabled={halted} title="Play/Pause simulation">
           {isRunning ? '⏸ Pause' : '▶ Run'}
         </button>
-        <button className="cpb" onClick={onRun} disabled={halted || isRunning} title="Run to completion">
+        <button className="cpb" onClick={onRun} disabled={halted || isRunning} title="Fast-forward all machines to completion">
           ▶▶ Finish
         </button>
       </div>

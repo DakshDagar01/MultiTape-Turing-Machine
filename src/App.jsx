@@ -1,22 +1,23 @@
 // src/App.jsx
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import './styles/globals.css';
-import { useMachine }       from './hooks/useMachine';
-import { useStmSimulator }  from './hooks/Usestmsimulator';
-import { getTransitionKey, PRESETS } from './utils/turingMachine';
-import TapeDisplay     from './components/TapeDisplay';
-import ControlPanel    from './components/ControlPanel';
-import TransitionTable from './components/TransitionTable';
-import StateGraph      from './components/StateGraph';
-import StepLog         from './components/StepLog';
-import StatusBar       from './components/StatusBar';
-import BattleView      from './components/BattleView';
-import TopBar          from './components/TopBar';
-import NewProblemModal from './components/NewProblemModal';
+import { useMachine }       from './hooks/useMachine.js';
+import { useStmSimulator }  from './hooks/Usestmsimulator.js';
+import { useMultiHeadSimulator } from './hooks/useMultiHeadSimulator.js';
+import { getTransitionKey, PRESETS } from './utils/turingMachine.js';
+import TapeDisplay     from './components/TapeDisplay.jsx';
+import MultiHeadTape   from './components/MultiHeadTape.jsx';
+import ControlPanel    from './components/ControlPanel.jsx';
+import TransitionTable from './components/TransitionTable.jsx';
+import StateGraph      from './components/StateGraph.jsx';
+import StepLog         from './components/StepLog.jsx';
+import StatusBar       from './components/StatusBar.jsx';
+import BattleView      from './components/BattleView.jsx';
+import TopBar          from './components/TopBar.jsx';
+import NewProblemModal from './components/NewProblemModal.jsx';
 
 // ── Transition editor (lives in right Settings tab) ────────────────────────
 function TransitionEditor({ config, setConfig, onApply }) {
-  const T_COLORS = ['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
   const setN = n => {
     const num = Math.min(4, Math.max(1, n));
     setConfig({ ...config, numTapes: num,
@@ -28,7 +29,7 @@ function TransitionEditor({ config, setConfig, onApply }) {
       {/* Machine meta */}
       <div className="te-row">
         <div className="te-field">
-          <label className="te-lbl">Tapes</label>
+          <label className="te-lbl">Tapes / Heads</label>
           <div className="te-stepper">
             <button onClick={() => setN(config.numTapes - 1)}>−</button>
             <span>{config.numTapes}</span>
@@ -61,7 +62,19 @@ function TransitionEditor({ config, setConfig, onApply }) {
           placeholder={'# comment\nq0 a B a a R R q1'} />
       </div>
 
-      {/* ✅ NEW: STM Transition text for side panel */}
+      {/* Multi-Head Transition text */}
+      <div className="te-tx-wrap">
+        <div className="te-tx-hdr">
+          <span className="te-tx-title">Multi-Head Transitions</span>
+        </div>
+        <textarea className="te-txta"
+          value={config.mhTransitionText || ''}
+          onChange={e => setConfig({ ...config, mhTransitionText: e.target.value })}
+          spellCheck={false}
+          placeholder={'# Multi-Head logic (e.g., Palindrome H1 & H2)'} />
+      </div>
+
+      {/* STM Transition text for side panel */}
       <div className="te-tx-wrap">
         <div className="te-tx-hdr">
           <span className="te-tx-title">STM Transitions (Optional)</span>
@@ -152,6 +165,8 @@ export default function App() {
     benchmarkData, runBenchmark, isBenchmarking,
   } = useStmSimulator(activePreset, config);
 
+  const mhMachine = useMultiHeadSimulator(config);
+
   const currentKey = machine ? getTransitionKey(machine.state, machine.tapes) : null;
 
   const handleSelectPreset = (key) => {
@@ -170,18 +185,27 @@ export default function App() {
       initialState: problemDef.initialState,
       haltStates: problemDef.haltStates,
       transitionText: problemDef.transitionText,
-      stmTransitionText: problemDef.stmTransitionText || '', // ✅ NEW: Save to config
+      mhTransitionText: problemDef.mhTransitionText || '', 
+      stmTransitionText: problemDef.stmTransitionText || '',
     });
-    setTimeout(() => initMachine(problemDef), 50); 
+    setTimeout(() => { initMachine(problemDef); mhMachine.initMH(); }, 50); 
   };
 
-  const handleInitBoth   = useCallback(() => { initMachine(config); initStm(); }, [initMachine, initStm, config]);
-  const handleStepBoth   = useCallback(() => { stepForward(); stepStm(); }, [stepForward, stepStm]);
+  const handleInitBoth   = useCallback(() => { initMachine(config); initStm(); mhMachine.initMH(); }, [initMachine, initStm, config, mhMachine]);
+  const handleStepBoth   = useCallback(() => { stepForward(); stepStm(); mhMachine.stepMH(); }, [stepForward, stepStm, mhMachine]);
   const handleRunBoth    = useCallback(() => { runFull(); runStmFull(); }, [runFull, runStmFull]);
   const handleToggleBoth = useCallback(() => { toggleRun(); toggleStmRun(); }, [toggleRun, toggleStmRun]);
 
   const bothHalted  = (machine?.halted ?? false) && (stm?.halted ?? true);
   const bothRunning = isRunning || stmRunning;
+
+  useEffect(() => {
+    let timer;
+    if (isRunning && !mhMachine.halted) {
+      timer = setInterval(() => { mhMachine.stepMH(); }, speed || 100);
+    }
+    return () => clearInterval(timer);
+  }, [isRunning, mhMachine.halted, speed, mhMachine.stepMH]);
 
   return (
     <div className="app">
@@ -193,7 +217,7 @@ export default function App() {
         onNewProblem={() => setShowNewModal(true)}
         config={config}
         setConfig={setConfig}
-        onApply={() => initMachine(config)} 
+        onApply={() => { initMachine(config); mhMachine.initMH(); }} 
         machine={machine}
         centerMode={centerMode}
         setCenterMode={setCenterMode}
@@ -208,9 +232,11 @@ export default function App() {
               {/* Controls */}
               <ControlPanel
                 machine={machine} isRunning={isRunning} speed={speed} setSpeed={setSpeed}
-                onInit={() => initMachine(config)}
-                onStep={stepForward} onStepBack={stepBack}
-                onRun={runFull} onToggleRun={toggleRun} canBack={history.length > 0}
+                onInit={() => { initMachine(config); mhMachine.initMH(); }}
+                onStep={() => { stepForward(); mhMachine.stepMH(); }}
+                onStepBack={stepBack}
+                onRun={() => { runFull(); mhMachine.runMHFull(); }}
+                onToggleRun={toggleRun} canBack={history.length > 0}
               />
 
               {/* Halt / error banner */}
@@ -244,7 +270,7 @@ export default function App() {
                 {!machine && <div className="tapes-empty">Select a preset or press Apply to start</div>}
               </div>
 
-              {/* Last transition */}
+              {/* ✅ MOVED UP: Last transition */}
               {machine?.lastTransition && !machine.error && (
                 <div className="trans-row">
                   <span className="tr-label">last</span>
@@ -260,12 +286,23 @@ export default function App() {
                 </div>
               )}
 
+              {/* ✅ MOVED DOWN: Multi-Head Equivalent UI */}
+              {machine && config.numTapes > 1 && (
+                 <MultiHeadTape 
+                   cells={mhMachine.cells} 
+                   heads={mhMachine.heads} 
+                   state={mhMachine.state}
+                   halted={mhMachine.halted}
+                   error={mhMachine.error}
+                 />
+              )}
+
               {/* ── State Diagrams (Now single full-width panel) ── */}
               <div className="diagrams-row">
                 <div className="diag-panel diag-mtm">
                   <div className="diag-hdr">
-                    <span className="diag-title">MTM State Diagram</span>
-                    <span className="diag-badge diag-badge-mtm">O(n) · {config.numTapes} tape{config.numTapes>1?'s':''}</span>
+                    <span className="diag-title">MTM / Multi-Head State Diagram</span>
+                    <span className="diag-badge diag-badge-mtm">O(n) · {config.numTapes} tapes/heads</span>
                     {machine?.state && <span className="diag-state">{machine.state}</span>}
                   </div>
                   <StateGraph
@@ -310,7 +347,7 @@ export default function App() {
               <TransitionEditor 
                 config={config} 
                 setConfig={setConfig} 
-                onApply={() => initMachine(config)} 
+                onApply={() => { initMachine(config); mhMachine.initMH(); }} 
               />
             )}
           </div>
@@ -358,10 +395,10 @@ export default function App() {
         .tr-dirs   { color:var(--t3); }
         .tr-next   { color:var(--warn); font-weight:600; }
 
-        /* State diagrams row — Full width single column now */
+        /* State diagrams row */
         .diagrams-row {
           display:grid;
-          grid-template-columns:1fr; /* Changed to single column */
+          grid-template-columns:1fr;
           gap:10px;
           flex-shrink:0;
         }
